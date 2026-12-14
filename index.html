@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulateur d'examen ISTQB® CTFL v4.0 (FR)</title>
+<meta name="description" content="Préparation à l'examen ISTQB Foundation Level v4.0 : 150 questions en français, examen blanc de 40 questions en 60 minutes.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ ACCUEIL ============ -->
+<section id="screen-home" class="screen active">
+  <header class="topbar">
+    <div class="brand"><span class="logo">CT</span><div><strong>Simulateur d'examen</strong><small>Certified Tester Foundation Level v4.0 — Français</small></div></div>
+  </header>
+  <main class="home">
+    <div class="card intro">
+      <h1>Préparation à l'examen ISTQB® Foundation Level (CTFL v4.0)</h1>
+      <p>Banque de <strong id="bank-count">150</strong> questions originales en français, rédigées dans le style de l'examen et alignées sur les objectifs d'apprentissage du syllabus v4.0.</p>
+      <ul class="facts">
+        <li><b>40</b><span>questions</span></li>
+        <li><b>60</b><span>minutes</span></li>
+        <li><b>26/40</b><span>pour réussir (65 %)</span></li>
+        <li><b>1</b><span>point par question</span></li>
+      </ul>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>Examen blanc</h2>
+        <p class="muted">40 questions tirées au hasard, réparties par chapitre comme l'examen officiel (8 / 6 / 4 / 11 / 9 / 2). Pas de correction avant la fin.</p>
+        <label class="field">Nom du candidat
+          <input id="cand-name" type="text" placeholder="Votre nom" maxlength="40">
+        </label>
+        <label class="check"><input type="checkbox" id="extra-time"> Temps supplémentaire de 25 % (75 min) — examen passé dans une langue non maternelle</label>
+        <button class="btn primary big" id="btn-start-exam">Commencer l'examen</button>
+        <p class="resume-box hidden" id="resume-box">Un examen est en cours. <button class="btn link" id="btn-resume">Reprendre</button> · <button class="btn link" id="btn-discard">Abandonner</button></p>
+      </div>
+
+      <div class="card">
+        <h2>Entraînement</h2>
+        <p class="muted">Choisissez des chapitres et obtenez la correction et l'explication immédiatement après chaque réponse. Sans chronomètre.</p>
+        <div class="chapters" id="chapter-picks"></div>
+        <label class="field">Nombre de questions
+          <select id="practice-count">
+            <option value="10">10</option><option value="20" selected>20</option><option value="40">40</option><option value="all">Toutes</option>
+          </select>
+        </label>
+        <button class="btn big" id="btn-start-practice">Commencer l'entraînement</button>
+      </div>
+    </div>
+
+    <div class="card" id="history-card">
+      <h2>Mes derniers examens blancs</h2>
+      <div id="history"></div>
+    </div>
+
+    <p class="disclaimer">Outil de révision non officiel. ISTQB® est une marque déposée de l'International Software Testing Qualifications Board. Les questions sont originales et ne proviennent pas des examens officiels.</p>
+  </main>
+</section>
+
+<!-- ============ EXAMEN ============ -->
+<section id="screen-exam" class="screen">
+  <header class="topbar exam-bar">
+    <div class="brand"><span class="logo">CT</span><div><strong id="exam-title">CTFL v4.0 — Examen blanc</strong><small id="exam-candidate"></small></div></div>
+    <div class="bar-right">
+      <div class="progress-text" id="progress-text">Question 1 / 40</div>
+      <div class="timer" id="timer" aria-live="polite"><span class="timer-label">Temps restant</span><span id="timer-value">60:00</span></div>
+    </div>
+  </header>
+  <div class="progress"><div id="progress-fill"></div></div>
+
+  <div class="exam-layout">
+    <aside class="navigator">
+      <div class="nav-title">Questions</div>
+      <div class="nav-grid" id="nav-grid"></div>
+      <div class="legend">
+        <span><i class="sw answered"></i>Répondue</span>
+        <span><i class="sw"></i>Non répondue</span>
+        <span><i class="sw flagged"></i>Marquée</span>
+      </div>
+    </aside>
+
+    <main class="question-pane">
+      <div class="q-head">
+        <div class="q-num" id="q-num">Question 1</div>
+        <div class="q-meta" id="q-meta"></div>
+      </div>
+      <div class="q-text" id="q-text"></div>
+      <div class="q-instr" id="q-instr"></div>
+      <div class="options" id="options"></div>
+      <div class="feedback hidden" id="feedback"></div>
+    </main>
+  </div>
+
+  <footer class="exam-foot">
+    <button class="btn" id="btn-prev">◀ Précédente</button>
+    <button class="btn flag" id="btn-flag">⚑ Marquer pour révision</button>
+    <button class="btn" id="btn-check">Vérifier</button>
+    <button class="btn" id="btn-next">Suivante ▶</button>
+    <span class="spacer"></span>
+    <button class="btn" id="btn-review">Récapitulatif</button>
+    <button class="btn danger" id="btn-finish">Terminer l'examen</button>
+  </footer>
+</section>
+
+<!-- ============ RÉCAPITULATIF ============ -->
+<section id="screen-review" class="screen">
+  <header class="topbar exam-bar">
+    <div class="brand"><span class="logo">CT</span><div><strong>Récapitulatif avant soumission</strong><small id="review-sub"></small></div></div>
+    <div class="bar-right"><div class="timer" id="timer2"><span class="timer-label">Temps restant</span><span id="timer2-value">60:00</span></div></div>
+  </header>
+  <main class="review">
+    <div class="card">
+      <div class="review-stats" id="review-stats"></div>
+      <p class="muted">Cliquez sur un numéro pour revenir à la question.</p>
+      <div class="review-grid" id="review-grid"></div>
+      <div class="actions">
+        <button class="btn" id="btn-back-exam">Retour à l'examen</button>
+        <button class="btn danger" id="btn-submit">Soumettre l'examen</button>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ============ RÉSULTATS ============ -->
+<section id="screen-results" class="screen">
+  <header class="topbar">
+    <div class="brand"><span class="logo">CT</span><div><strong>Résultats</strong><small id="res-sub"></small></div></div>
+  </header>
+  <main class="results">
+    <div class="card score-card" id="score-card"></div>
+    <div class="grid2">
+      <div class="card"><h2>Par chapitre</h2><div id="by-chapter"></div></div>
+      <div class="card"><h2>Par niveau cognitif</h2><div id="by-k"></div></div>
+    </div>
+    <div class="card">
+      <div class="corr-head">
+        <h2>Correction détaillée</h2>
+        <div class="filters">
+          <button class="chip active" data-f="all">Toutes</button>
+          <button class="chip" data-f="wrong">Fausses</button>
+          <button class="chip" data-f="flagged">Marquées</button>
+        </div>
+      </div>
+      <div id="correction"></div>
+    </div>
+    <div class="actions center">
+      <button class="btn primary big" id="btn-new">Nouvel examen</button>
+      <button class="btn big" id="btn-home">Accueil</button>
+    </div>
+  </main>
+</section>
+
+<!-- ============ MODALE ============ -->
+<div class="modal hidden" id="modal">
+  <div class="modal-box">
+    <h3 id="modal-title"></h3>
+    <p id="modal-text"></p>
+    <div class="actions">
+      <button class="btn" id="modal-cancel">Annuler</button>
+      <button class="btn primary" id="modal-ok">Confirmer</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/questions/ch1.js"></script>
+<script src="js/questions/ch2.js"></script>
+<script src="js/questions/ch3.js"></script>
+<script src="js/questions/ch4.js"></script>
+<script src="js/questions/ch5.js"></script>
+<script src="js/questions/ch6.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
