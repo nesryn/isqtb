@@ -17,7 +17,7 @@
   <main class="home">
     <div class="card intro">
       <h1>Préparation à l'examen ISTQB® Foundation Level (CTFL v4.0)</h1>
-      <p>Banque de <strong id="bank-count">150</strong> questions originales en français, rédigées dans le style de l'examen et alignées sur les objectifs d'apprentissage du syllabus v4.0.</p>
+      <p>Banque de <strong id="bank-count">150</strong> questions originales en français, dont <strong id="hard-count">0</strong> questions difficiles et pièges, rédigées dans le style de l'examen et alignées sur les objectifs d'apprentissage du syllabus v4.0.</p>
       <ul class="facts">
         <li><b>40</b><span>questions</span></li>
         <li><b>60</b><span>minutes</span></li>
@@ -29,9 +29,15 @@
     <div class="grid2">
       <div class="card">
         <h2>Examen blanc</h2>
-        <p class="muted">40 questions tirées au hasard, réparties par chapitre comme l'examen officiel (8 / 6 / 4 / 11 / 9 / 2). Pas de correction avant la fin.</p>
+        <p class="muted">40 questions tirées au hasard dans un ordre aléatoire, en respectant la structure officielle : nombre de questions par chapitre (8 / 6 / 4 / 11 / 9 / 2) et par niveau K (8 K1, 24 K2, 8 K3). Pas de correction avant la fin.</p>
         <label class="field">Nom du candidat
           <input id="cand-name" type="text" placeholder="Votre nom" maxlength="40">
+        </label>
+        <label class="field">Niveau de l'examen
+          <select id="exam-level">
+            <option value="standard">Standard — toute la banque</option>
+            <option value="hard">Difficile — questions pièges en priorité</option>
+          </select>
         </label>
         <label class="check"><input type="checkbox" id="extra-time"> Temps supplémentaire de 25 % (75 min) — examen passé dans une langue non maternelle</label>
         <button class="btn primary big" id="btn-start-exam">Commencer l'examen</button>
@@ -47,6 +53,7 @@
             <option value="10">10</option><option value="20" selected>20</option><option value="40">40</option><option value="all">Toutes</option>
           </select>
         </label>
+        <label class="check"><input type="checkbox" id="practice-hard"> Uniquement les questions difficiles et pièges</label>
         <button class="btn big" id="btn-start-practice">Commencer l'entraînement</button>
       </div>
     </div>
@@ -171,6 +178,8 @@
 <script src="js/questions/ch4.js"></script>
 <script src="js/questions/ch5.js"></script>
 <script src="js/questions/ch6.js"></script>
+<script src="js/questions/hard1.js"></script>
+<script src="js/questions/hard2.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

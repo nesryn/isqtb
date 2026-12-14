@@ -1,9 +1,25 @@
 (function () {
   "use strict";
 
+  // Niveau K de chaque objectif d'apprentissage (syllabus CTFL v4.0)
+  var LO_K = {
+    "FL-1.1.1":1,"FL-1.1.2":2,"FL-1.2.1":2,"FL-1.2.2":1,"FL-1.2.3":2,"FL-1.3.1":2,"FL-1.4.1":2,"FL-1.4.2":2,
+    "FL-1.4.3":2,"FL-1.4.4":2,"FL-1.4.5":2,"FL-1.5.1":2,"FL-1.5.2":1,"FL-1.5.3":2,
+    "FL-2.1.1":2,"FL-2.1.2":1,"FL-2.1.3":1,"FL-2.1.4":2,"FL-2.1.5":2,"FL-2.1.6":2,"FL-2.2.1":2,"FL-2.2.2":2,
+    "FL-2.2.3":2,"FL-2.3.1":2,
+    "FL-3.1.1":1,"FL-3.1.2":2,"FL-3.1.3":2,"FL-3.2.1":1,"FL-3.2.2":2,"FL-3.2.3":1,"FL-3.2.4":2,"FL-3.2.5":1,
+    "FL-4.1.1":2,"FL-4.2.1":3,"FL-4.2.2":3,"FL-4.2.3":3,"FL-4.2.4":3,"FL-4.3.1":2,"FL-4.3.2":2,"FL-4.3.3":2,
+    "FL-4.4.1":2,"FL-4.4.2":2,"FL-4.4.3":2,"FL-4.5.1":2,"FL-4.5.2":2,"FL-4.5.3":3,
+    "FL-5.1.1":2,"FL-5.1.2":1,"FL-5.1.3":2,"FL-5.1.4":3,"FL-5.1.5":3,"FL-5.1.6":1,"FL-5.1.7":2,"FL-5.2.1":1,
+    "FL-5.2.2":2,"FL-5.2.3":2,"FL-5.2.4":2,"FL-5.3.1":1,"FL-5.3.2":2,"FL-5.3.3":2,"FL-5.4.1":2,"FL-5.5.1":3,
+    "FL-6.1.1":2,"FL-6.2.1":1
+  };
   var BANK = window.QUESTIONS || [];
   var BY_ID = {};
-  BANK.forEach(function (q) { BY_ID[q.id] = q; });
+  BANK.forEach(function (q) {
+    if (LO_K[q.lo]) q.k = LO_K[q.lo]; // le niveau K découle de l'objectif d'apprentissage
+    BY_ID[q.id] = q;
+  });
 
   var CHAPTERS = {
     1: "Fondamentaux des tests",
@@ -13,7 +29,15 @@
     5: "Gestion des activités de test",
     6: "Outils de test"
   };
-  var EXAM_DIST = { 1: 8, 2: 6, 3: 4, 4: 11, 5: 9, 6: 2 }; // = 40, structure officielle CTFL v4.0
+  // Structure officielle CTFL v4.0 : questions par chapitre et par niveau K (total 40 : 8 K1, 24 K2, 8 K3)
+  var EXAM_STRUCT = {
+    1: { 1: 2, 2: 6 },
+    2: { 1: 2, 2: 4 },
+    3: { 1: 2, 2: 2 },
+    4: { 2: 6, 3: 5 },
+    5: { 1: 1, 2: 5, 3: 3 },
+    6: { 1: 1, 2: 1 }
+  };
   var PASS_RATIO = 0.65;
   var LETTERS = ["a", "b", "c", "d", "e", "f"];
   var STATE_KEY = "ctfl4_exam_state";
@@ -80,6 +104,7 @@
   // ---------- accueil ----------
   function renderHome() {
     $("bank-count").textContent = BANK.length;
+    $("hard-count").textContent = BANK.filter(function (q) { return q.h; }).length;
     var counts = {};
     BANK.forEach(function (q) { counts[q.c] = (counts[q.c] || 0) + 1; });
     $("chapter-picks").innerHTML = Object.keys(CHAPTERS).map(function (c) {
@@ -99,7 +124,7 @@
     } else {
       $("history").innerHTML = '<table class="hist-table"><tr><th>Date</th><th>Score</th><th>Durée</th><th>Résultat</th></tr>' +
         hist.slice(0, 8).map(function (h) {
-          return "<tr><td>" + esc(new Date(h.date).toLocaleString("fr-FR")) + "</td><td>" + h.score + " / " + h.total +
+          return "<tr><td>" + esc(new Date(h.date).toLocaleString("fr-FR")) + (h.level === "hard" ? " · difficile" : "") + "</td><td>" + h.score + " / " + h.total +
             " (" + Math.round(h.score / h.total * 100) + " %)</td><td>" + fmt(h.used) + "</td><td class='" +
             (h.pass ? "pass'>Réussi" : "fail'>Échoué") + "</td></tr>";
         }).join("") + "</table>";
@@ -117,15 +142,23 @@
     var name = $("cand-name").value.trim() || "Candidat";
     store("ctfl4_name", name);
     var minutes = $("extra-time").checked ? 75 : 60;
+    var level = $("exam-level").value;
     var picked = [];
-    Object.keys(EXAM_DIST).forEach(function (c) {
-      var pool = shuffle(BANK.filter(function (q) { return String(q.c) === c; }));
-      picked = picked.concat(pool.slice(0, EXAM_DIST[c]));
+    Object.keys(EXAM_STRUCT).forEach(function (c) {
+      Object.keys(EXAM_STRUCT[c]).forEach(function (k) {
+        var n = EXAM_STRUCT[c][k];
+        var pool = BANK.filter(function (q) { return String(q.c) === c && String(q.k) === k; });
+        var hard = shuffle(pool.filter(function (q) { return q.h; }));
+        var rest = shuffle(pool.filter(function (q) { return !q.h; }));
+        // Difficile : questions pièges d'abord ; Standard : toute la banque mélangée
+        var ordered = level === "hard" ? hard.concat(rest) : shuffle(pool);
+        picked = picked.concat(ordered.slice(0, n));
+      });
     });
-    // comme à l'examen officiel : les questions suivent l'ordre des chapitres
-    picked.sort(function (a, b) { return a.c - b.c; });
+    // ordre d'apparition aléatoire
+    picked = shuffle(picked);
     state = {
-      mode: "exam", name: name, minutes: minutes,
+      mode: "exam", name: name, minutes: minutes, level: level,
       startedAt: Date.now(), endAt: Date.now() + minutes * 60000,
       items: picked.map(makeItem), idx: 0, submitted: false
     };
@@ -136,7 +169,9 @@
   function startPractice() {
     var chs = Array.prototype.map.call(document.querySelectorAll("#chapter-picks input:checked"), function (i) { return +i.value; });
     if (!chs.length) { confirmBox("Aucun chapitre", "Sélectionnez au moins un chapitre.", "OK", null); return; }
-    var pool = shuffle(BANK.filter(function (q) { return chs.indexOf(q.c) >= 0; }));
+    var onlyHard = $("practice-hard").checked;
+    var pool = shuffle(BANK.filter(function (q) { return chs.indexOf(q.c) >= 0 && (!onlyHard || q.h); }));
+    if (!pool.length) { confirmBox("Aucune question", "Aucune question ne correspond à cette sélection.", "OK", null); return; }
     var n = $("practice-count").value;
     if (n !== "all") pool = pool.slice(0, +n);
     state = {
@@ -151,7 +186,7 @@
   // ---------- écran examen ----------
   function openExam() {
     var exam = state.mode === "exam";
-    $("exam-title").textContent = exam ? "CTFL v4.0 — Examen blanc" : "CTFL v4.0 — Entraînement";
+    $("exam-title").textContent = exam ? "CTFL v4.0 — Examen blanc" + (state.level === "hard" ? " (difficile)" : "") : "CTFL v4.0 — Entraînement";
     $("exam-candidate").textContent = "Candidat : " + state.name;
     $("timer").classList.toggle("hidden", !exam);
     $("btn-check").classList.toggle("hidden", exam);
@@ -184,7 +219,8 @@
     $("progress-text").textContent = "Question " + (state.idx + 1) + " / " + total;
     $("progress-fill").style.width = ((state.idx + 1) / total * 100) + "%";
     $("q-num").textContent = "Question " + (state.idx + 1);
-    $("q-meta").textContent = "Chapitre " + q.c + " · " + q.lo + " · K" + q.k + " · 1 point";
+    $("q-meta").textContent = state.mode === "exam" ? "1 point" :
+      "Chapitre " + q.c + " · " + q.lo + " · K" + q.k + (q.h ? " · Difficile" : "") + " · 1 point";
     $("q-text").innerHTML = q.q;
     $("q-instr").textContent = multi ? "Sélectionnez DEUX réponses." : "Sélectionnez UNE réponse.";
 
@@ -308,7 +344,7 @@
       var hist = load(HIST_KEY) || [];
       hist.unshift({
         date: state.finishedAt, score: score, total: state.items.length,
-        pass: score >= Math.ceil(state.items.length * PASS_RATIO),
+        pass: score >= Math.ceil(state.items.length * PASS_RATIO), level: state.level,
         used: (state.finishedAt - state.startedAt) / 1000
       });
       store(HIST_KEY, hist.slice(0, 30));
@@ -336,7 +372,7 @@
     var used = ((state.finishedAt || Date.now()) - state.startedAt) / 1000;
     var exam = state.mode === "exam";
 
-    $("res-sub").textContent = (exam ? "Examen blanc" : "Entraînement") + " · Candidat : " + state.name;
+    $("res-sub").textContent = (exam ? "Examen blanc" + (state.level === "hard" ? " difficile" : "") : "Entraînement") + " · Candidat : " + state.name;
     $("score-card").innerHTML =
       '<div class="score-ring" style="--p:' + pct + ";--c:" + (pass ? "var(--green)" : "var(--red)") + '"><div><span><b>' + score +
       "</b><br><small>sur " + total + "</small></span></div></div>" +
@@ -378,7 +414,8 @@
           (sel ? " <em>(votre choix)</em>" : "") + "<b>" + mark + "</b></span></div>";
       }).join("");
       return '<div class="corr-item ' + (ok ? "ok" : "ko") + '"><div class="q-head"><div class="q-num">Question ' + (i + 1) + tag +
-        (it.flag ? '<span class="tag na">⚑ Marquée</span>' : "") + '</div><div class="q-meta">Ch. ' + q.c + " · " + q.lo + " · K" + q.k +
+        (it.flag ? '<span class="tag na">⚑ Marquée</span>' : "") + (q.h ? '<span class="tag hard">Difficile</span>' : "") +
+        '</div><div class="q-meta">Ch. ' + q.c + " · " + q.lo + " · K" + q.k +
         '</div></div><div class="q-text">' + q.q + '</div><div class="options">' + opts +
         '</div><div class="expl"><b>Explication :</b> ' + esc(q.e) + "</div></div>";
     }).join("");

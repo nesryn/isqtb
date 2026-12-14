@@ -59,7 +59,7 @@ a:2,e:"Les interfaces avec d'autres systèmes et services externes relèvent du 
 {id:"2-12",c:2,k:2,lo:"FL-2.2.1",
 q:"Lequel des tests suivants est un exemple de test d'acceptation opérationnelle (OAT) ?",
 o:["Vérifier que l'utilisateur final peut saisir une commande via l'interface","Tester les procédures de sauvegarde et de restauration ainsi que la reprise après sinistre","Vérifier la conformité aux clauses d'un contrat de sous-traitance","Faire tester le produit par des utilisateurs sur leur propre site avant la sortie"],
-a:1,e:"L'OAT vérifie l'aptitude opérationnelle : sauvegarde/restauration, reprise après sinistre, installation, gestion des utilisateurs, maintenance, sécurité, performance. La dernière option correspond au bêta-test."},
+a:1,e:"L'OAT vérifie l'aptitude opérationnelle : sauvegarde/restauration, reprise après sinistre, installation, gestion des utilisateurs, maintenance, sécurité, performance. Faire tester le produit par des utilisateurs sur leur propre site correspond au bêta-test."},
 
 {id:"2-13",c:2,k:2,lo:"FL-2.2.1",
 q:"Quelle est la différence entre le test alpha et le test bêta ?",

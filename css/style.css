@@ -148,6 +148,7 @@ table.qt td:first-child{text-align:left}
 .tag.ok{background:var(--green-l);color:var(--green)}
 .tag.ko{background:var(--red-l);color:var(--red)}
 .tag.na{background:#eef1f5;color:var(--muted)}
+.tag.hard{background:#f3e8ff;color:#6b2fb3}
 .expl{margin-top:10px;background:#f5f7fa;border-radius:6px;padding:10px 12px;font-size:14.5px}
 .hist-table{width:100%;border-collapse:collapse;font-size:14px}
 .hist-table th,.hist-table td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}

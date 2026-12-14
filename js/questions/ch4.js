@@ -21,7 +21,7 @@ a:1,e:"Partitions : invalide (≤ 17), valide (18–65), invalide (≥ 66). Une 
 {id:"4-04",c:4,k:3,lo:"FL-4.2.1",
 q:"Les frais de port dépendent du poids P (en kg, avec une décimale) : 0 < P ≤ 1 → 5 € ; 1 < P ≤ 5 → 10 € ; P > 5 → 20 €. Un poids ≤ 0 est invalide. Quel ensemble de valeurs couvre TOUTES les partitions d'équivalence avec le minimum de tests ?",
 o:["0,5 ; 3,0 ; 7,0","−1,0 ; 0,5 ; 3,0 ; 7,0","0,0 ; 1,0 ; 5,0","−1,0 ; 1,0 ; 5,0 ; 5,1 ; 8,0"],
-a:1,e:"Il y a 4 partitions : invalide (≤ 0), 5 € (0,1–1,0), 10 € (1,1–5,0), 20 € (≥ 5,1). L'ensemble −1,0 ; 0,5 ; 3,0 ; 7,0 en couvre une chacune avec 4 tests. La dernière option couvre aussi tout mais avec 5 tests (deux dans la partition 20 €)."},
+a:1,e:"Il y a 4 partitions : invalide (≤ 0), 5 € (0,1–1,0), 10 € (1,1–5,0), 20 € (≥ 5,1). L'ensemble −1,0 ; 0,5 ; 3,0 ; 7,0 en couvre une chacune avec 4 tests. L'ensemble −1,0 ; 1,0 ; 5,0 ; 5,1 ; 8,0 couvre aussi tout, mais avec 5 tests (deux dans la partition 20 €)."},
 
 {id:"4-05",c:4,k:3,lo:"FL-4.2.1",
 q:"Un formulaire comporte deux champs indépendants : « Mode de paiement » (Carte, PayPal, Virement) et « Type de client » (Standard, Premium). Toutes ces valeurs sont valides. Quel est le nombre MINIMAL de cas de test pour couvrir 100 % des partitions des deux champs (couverture « chaque choix ») ?",
@@ -44,9 +44,9 @@ o:["10 ; 50","9 ; 10 ; 50 ; 51","9 ; 10 ; 11 ; 49 ; 50 ; 51","10 ; 30 ; 50"],
 a:1,e:"Avec la BVA à 2 valeurs, pour chaque valeur limite on teste la limite et sa plus proche voisine dans la partition adjacente : 9/10 et 50/51."},
 
 {id:"4-09",c:4,k:3,lo:"FL-4.2.2",
-q:"Un champ accepte des entiers de 10 à 50 inclus. Combien de valeurs de test faut-il pour atteindre 100 % de couverture de l'analyse des valeurs limites à 3 valeurs ?",
+q:"Un champ accepte des entiers de 10 à 50 inclus. Combien de valeurs de test faut-il pour couvrir les deux limites de la partition VALIDE (10 et 50) avec l'analyse des valeurs limites à 3 valeurs ?",
 o:["4","5","6","8"],
-a:2,e:"BVA à 3 valeurs : pour chaque limite, la limite et ses deux voisins. Limite 10 → 9, 10, 11 ; limite 50 → 49, 50, 51. Total : 6 valeurs distinctes."},
+a:2,e:"BVA à 3 valeurs : pour chaque limite, la limite et ses deux voisins. Limite 10 → 9, 10, 11 ; limite 50 → 49, 50, 51. Total : 6 valeurs distinctes. (Si l'on traitait aussi les limites 9 et 51 des partitions invalides, on ajouterait 8 et 52.)"},
 
 {id:"4-10",c:4,k:3,lo:"FL-4.2.2",
 q:"Un mot de passe doit contenir de 8 à 16 caractères. Les tests suivants ont été exécutés avec des longueurs de 8, 12 et 17 caractères. Quelle est la couverture des valeurs limites à 2 valeurs obtenue ?",
@@ -201,7 +201,7 @@ a:3,e:"Les critères d'acceptation servent à définir la portée, obtenir un co
 {id:"4-40",c:4,k:3,lo:"FL-4.5.3",
 q:"User story : « En tant que client, je veux appliquer un code promo à ma commande afin d'obtenir une réduction. » Critères d'acceptation : (1) un code valide applique 10 % de réduction ; (2) un code expiré affiche le message « Code expiré » sans réduction ; (3) un seul code par commande. Lequel des tests suivants est le plus approprié pour le critère (3), selon l'approche ATDD ?",
 o:["Étant donné une commande de 100 €, lorsque j'applique le code valide PROMO10, alors le total est de 90 €","Étant donné une commande à laquelle le code PROMO10 a déjà été appliqué, lorsque j'applique un second code valide, alors le second code est refusé et la réduction reste de 10 %","Étant donné le code expiré OLD5, lorsque je l'applique, alors le message « Code expiré » s'affiche","Étant donné un panier vide, lorsque je clique sur Payer, alors une erreur s'affiche"],
-a:1,e:"Le critère (3) porte sur l'interdiction de cumuler les codes : le test doit appliquer un deuxième code et vérifier qu'il est refusé. Les deux premières options testent les critères (1) et (2) ; la dernière est hors périmètre."},
+a:1,e:"Le critère (3) porte sur l'interdiction de cumuler les codes : le test doit appliquer un deuxième code et vérifier qu'il est refusé. Le test « total de 90 € » vise le critère (1), celui du code expiré OLD5 le critère (2), et celui du panier vide est hors périmètre."},
 
 {id:"4-41",c:4,k:2,lo:"FL-4.5.3",
 q:"Dans l'approche ATDD, dans quel ordre les cas de test sont-ils généralement rédigés après l'atelier de spécification ?",
