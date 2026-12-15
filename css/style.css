@@ -49,7 +49,11 @@ main.home,main.results,main.review{max-width:1040px;width:100%;margin:0 auto;pad
 .chapters{display:grid;grid-template-columns:1fr;gap:6px;margin:10px 0}
 .chapters label{display:flex;gap:8px;align-items:center;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
 .chapters label:hover{background:#f7f9fc}
-.chapters .n{margin-left:auto;color:var(--muted);font-size:12.5px}
+.chapters .n{margin-left:auto;color:var(--muted);font-size:12.5px;white-space:nowrap;padding-left:8px}
+.chapters label.on{border-color:var(--blue);background:var(--blue-l)}
+.chap-tools{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted)}
+.pick-summary{font-size:14px;font-weight:600;color:var(--navy2);margin:4px 0 0}
+.pick-summary.empty{color:var(--red)}
 .disclaimer{font-size:12.5px;color:var(--muted);text-align:center;margin-top:8px}
 .resume-box{background:var(--amber-l);border-radius:6px;padding:8px 10px;font-size:14px;margin:12px 0 0}
 

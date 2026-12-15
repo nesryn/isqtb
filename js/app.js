@@ -105,12 +105,18 @@
   function renderHome() {
     $("bank-count").textContent = BANK.length;
     $("hard-count").textContent = BANK.filter(function (q) { return q.h; }).length;
-    var counts = {};
-    BANK.forEach(function (q) { counts[q.c] = (counts[q.c] || 0) + 1; });
+    var counts = {}, hardCounts = {};
+    BANK.forEach(function (q) {
+      counts[q.c] = (counts[q.c] || 0) + 1;
+      if (q.h) hardCounts[q.c] = (hardCounts[q.c] || 0) + 1;
+    });
+    var prev = load("ctfl4_chapters");
     $("chapter-picks").innerHTML = Object.keys(CHAPTERS).map(function (c) {
-      return '<label><input type="checkbox" value="' + c + '" checked> Ch. ' + c + " — " + esc(CHAPTERS[c]) +
-        '<span class="n">' + (counts[c] || 0) + " q.</span></label>";
+      var on = !prev || prev.indexOf(+c) >= 0;
+      return '<label class="' + (on ? "on" : "") + '"><input type="checkbox" value="' + c + '"' + (on ? " checked" : "") + "> Ch. " + c + " — " + esc(CHAPTERS[c]) +
+        '<span class="n">' + (counts[c] || 0) + " q. · " + (hardCounts[c] || 0) + " difficiles</span></label>";
     }).join("");
+    updatePickSummary();
 
     var saved = load(STATE_KEY);
     $("resume-box").classList.toggle("hidden", !(saved && !saved.submitted && saved.mode === "exam"));
@@ -120,11 +126,12 @@
 
     var hist = load(HIST_KEY) || [];
     if (!hist.length) {
-      $("history").innerHTML = '<p class="muted">Aucun examen blanc terminé pour l\'instant.</p>';
+      $("history").innerHTML = '<p class="muted">Aucun examen chronométré terminé pour l\'instant.</p>';
     } else {
       $("history").innerHTML = '<table class="hist-table"><tr><th>Date</th><th>Score</th><th>Durée</th><th>Résultat</th></tr>' +
         hist.slice(0, 8).map(function (h) {
-          return "<tr><td>" + esc(new Date(h.date).toLocaleString("fr-FR")) + (h.level === "hard" ? " · difficile" : "") + "</td><td>" + h.score + " / " + h.total +
+          return "<tr><td>" + esc(new Date(h.date).toLocaleString("fr-FR")) + (h.chapters ? " · " + chapterLabel(h.chapters) : " · examen complet") +
+            (h.level === "hard" ? " · difficile" : "") + "</td><td>" + h.score + " / " + h.total +
             " (" + Math.round(h.score / h.total * 100) + " %)</td><td>" + fmt(h.used) + "</td><td class='" +
             (h.pass ? "pass'>Réussi" : "fail'>Échoué") + "</td></tr>";
         }).join("") + "</table>";
@@ -166,16 +173,53 @@
     openExam();
   }
 
+  function pickedChapters() {
+    return Array.prototype.map.call(document.querySelectorAll("#chapter-picks input:checked"), function (i) { return +i.value; });
+  }
+  function selectionPool() {
+    var chs = pickedChapters(), onlyHard = $("practice-hard").checked;
+    return BANK.filter(function (q) { return chs.indexOf(q.c) >= 0 && (!onlyHard || q.h); });
+  }
+  function updatePickSummary() {
+    var chs = pickedChapters(), n = selectionPool().length;
+    document.querySelectorAll("#chapter-picks label").forEach(function (l) {
+      l.classList.toggle("on", l.querySelector("input").checked);
+    });
+    var el = $("pick-summary");
+    el.classList.toggle("empty", !n);
+    el.textContent = !chs.length ? "Aucun chapitre sélectionné." :
+      n + " question" + (n > 1 ? "s" : "") + " disponible" + (n > 1 ? "s" : "") + " — chapitre" + (chs.length > 1 ? "s " : " ") + chs.join(", ");
+    $("btn-start-practice").disabled = !n;
+  }
+  function chapterLabel(chs) { return "Ch. " + chs.join(", "); }
+
   function startPractice() {
-    var chs = Array.prototype.map.call(document.querySelectorAll("#chapter-picks input:checked"), function (i) { return +i.value; });
+    var chs = pickedChapters();
     if (!chs.length) { confirmBox("Aucun chapitre", "Sélectionnez au moins un chapitre.", "OK", null); return; }
-    var onlyHard = $("practice-hard").checked;
-    var pool = shuffle(BANK.filter(function (q) { return chs.indexOf(q.c) >= 0 && (!onlyHard || q.h); }));
+    store("ctfl4_chapters", chs);
+    var pool = shuffle(selectionPool());
     if (!pool.length) { confirmBox("Aucune question", "Aucune question ne correspond à cette sélection.", "OK", null); return; }
     var n = $("practice-count").value;
     if (n !== "all") pool = pool.slice(0, +n);
+    var name = $("cand-name").value.trim() || "Candidat";
+    if ($("practice-mode").value === "timed") {
+      var minutes = Math.max(1, Math.ceil(pool.length * 1.5));
+      var go = function () {
+        state = {
+          mode: "exam", name: name, minutes: minutes, chapters: chs, level: $("practice-hard").checked ? "hard" : "standard",
+          startedAt: Date.now(), endAt: Date.now() + minutes * 60000,
+          items: pool.map(makeItem), idx: 0, submitted: false
+        };
+        persist();
+        openExam();
+      };
+      var saved = load(STATE_KEY);
+      if (saved && !saved.submitted) confirmBox("Examen en cours", "Un examen est déjà en cours. Le remplacer ?", "Remplacer", go);
+      else go();
+      return;
+    }
     state = {
-      mode: "practice", name: $("cand-name").value.trim() || "Candidat",
+      mode: "practice", name: name, chapters: chs,
       startedAt: Date.now(), items: pool.map(makeItem), idx: 0, submitted: false
     };
     openExam();
@@ -186,7 +230,10 @@
   // ---------- écran examen ----------
   function openExam() {
     var exam = state.mode === "exam";
-    $("exam-title").textContent = exam ? "CTFL v4.0 — Examen blanc" + (state.level === "hard" ? " (difficile)" : "") : "CTFL v4.0 — Entraînement";
+    var chTxt = state.chapters ? " — " + chapterLabel(state.chapters) : "";
+    $("exam-title").textContent = exam
+      ? (state.chapters ? "Mini-examen" + chTxt : "CTFL v4.0 — Examen blanc") + (state.level === "hard" ? " (difficile)" : "")
+      : "Révision" + chTxt;
     $("exam-candidate").textContent = "Candidat : " + state.name;
     $("timer").classList.toggle("hidden", !exam);
     $("btn-check").classList.toggle("hidden", exam);
@@ -344,7 +391,7 @@
       var hist = load(HIST_KEY) || [];
       hist.unshift({
         date: state.finishedAt, score: score, total: state.items.length,
-        pass: score >= Math.ceil(state.items.length * PASS_RATIO), level: state.level,
+        pass: score >= Math.ceil(state.items.length * PASS_RATIO), level: state.level, chapters: state.chapters || null,
         used: (state.finishedAt - state.startedAt) / 1000
       });
       store(HIST_KEY, hist.slice(0, 30));
@@ -372,7 +419,8 @@
     var used = ((state.finishedAt || Date.now()) - state.startedAt) / 1000;
     var exam = state.mode === "exam";
 
-    $("res-sub").textContent = (exam ? "Examen blanc" + (state.level === "hard" ? " difficile" : "") : "Entraînement") + " · Candidat : " + state.name;
+    $("res-sub").textContent = (state.chapters ? (exam ? "Mini-examen " : "Révision ") + chapterLabel(state.chapters) :
+      "Examen blanc") + (state.level === "hard" ? " (difficile)" : "") + " · Candidat : " + state.name;
     $("score-card").innerHTML =
       '<div class="score-ring" style="--p:' + pct + ";--c:" + (pass ? "var(--green)" : "var(--red)") + '"><div><span><b>' + score +
       "</b><br><small>sur " + total + "</small></span></div></div>" +
@@ -430,6 +478,10 @@
     } else startExam();
   };
   $("btn-start-practice").onclick = startPractice;
+  $("chapter-picks").addEventListener("change", updatePickSummary);
+  $("practice-hard").addEventListener("change", updatePickSummary);
+  $("chap-all").onclick = function () { document.querySelectorAll("#chapter-picks input").forEach(function (i) { i.checked = true; }); updatePickSummary(); };
+  $("chap-none").onclick = function () { document.querySelectorAll("#chapter-picks input").forEach(function (i) { i.checked = false; }); updatePickSummary(); };
   $("btn-resume").onclick = function () {
     state = load(STATE_KEY);
     if (!state) return renderHome();
